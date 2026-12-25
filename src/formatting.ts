@@ -51,10 +51,9 @@ export function convertMarkdownToHtml(text: string): string {
   const codeBlocks: string[] = [];
   const inlineCodes: string[] = [];
 
-  // The language tag is the rest of the opening line, as in Markdown: `\w+` stopped at the
-  // first non-word character, so ```c++ leaked "++" into the code (and ```c# a "#"). Only a
-  // line break ends a tag (\r\n too), so a one-line ```./run.sh --fast``` keeps all its code.
-  text = text.replace(/```(?:[^\n`]*\n)?([\s\S]*?)```/g, (_, code) => {
+  // A tag line (```c++, ```c#) is dropped whole: `\w+` alone stopped at the first non-word
+  // character and leaked "++" into the code. Every other fence keeps the old `\w+` rule.
+  text = text.replace(/```(?:[^\s`]+[ \t]*\r?\n|(?:\w+)?\n?)([\s\S]*?)```/g, (_, code) => {
     codeBlocks.push(code);
     return `\x00CODEBLOCK${codeBlocks.length - 1}\x00`;
   });

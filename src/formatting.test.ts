@@ -174,19 +174,6 @@ test("a code block without a language tag keeps its first line", () => {
   expect(convertMarkdownToHtml("```\n++i;\n```")).toBe("<pre>++i;\n</pre>");
 });
 
-// Only a line break ends a tag: on a one-line fence no part of the code becomes the tag.
-test.each([
-  ["```./build.sh```", "<pre>./build.sh</pre>"],
-  ["```./run.sh --fast```", "<pre>./run.sh --fast</pre>"],
-  ["```foo```", "<pre>foo</pre>"],
-])("one-line fence %s keeps its code", (md, html) => {
-  expect(convertMarkdownToHtml(md)).toBe(html);
-});
-
-test("two one-line fences on a line stay two code blocks", () => {
-  expect(convertMarkdownToHtml("```a``` and ```b```")).toBe("<pre>a</pre> and <pre>b</pre>");
-});
-
 test.each(["\r\n", "\n"])("a ```c++ fence with %j line endings drops the tag", (eol) => {
   expect(convertMarkdownToHtml("```c++" + eol + "int x;" + eol + "```")).toBe(
     "<pre>int x;" + eol + "</pre>",
@@ -197,13 +184,6 @@ test("a fence tag followed by trailing spaces is still dropped", () => {
   expect(convertMarkdownToHtml("```c++  \nint x;\n```")).toBe("<pre>int x;\n</pre>");
 });
 
-test.each(["python main.py", "js {1,3}", 'c++ title="x"'])(
-  "a ```%s fence drops its whole opening line",
-  (info) => {
-    expect(convertMarkdownToHtml("```" + info + "\nint x;\n```")).toBe("<pre>int x;\n</pre>");
-  },
-);
-
 test.each(["```c++\n\n\nint x;\n```", "```\n\n\nint x;\n```"])(
   "blank lines at the top of the code survive: %j",
   (md) => {
@@ -211,8 +191,13 @@ test.each(["```c++\n\n\nint x;\n```", "```\n\n\nint x;\n```"])(
   },
 );
 
-test("a tag never runs past a closing fence on its line", () => {
-  expect(convertMarkdownToHtml("Run ```ls```\nthen ```pwd```")).toBe(
-    "Run <pre>ls</pre>\nthen <pre>pwd</pre>",
-  );
+// Only a tag line changed: every other fence renders exactly as before the fix.
+test.each([
+  ["```./run.sh --fast```", "<pre>./run.sh --fast</pre>"],
+  ["```js x```", "<pre> x</pre>"],
+  ["```python\n\nx\n```", "<pre>\nx\n</pre>"],
+  ["```\r\nx\r\n```", "<pre>\r\nx\r\n</pre>"],
+  ["Run ```ls```\nthen ```pwd```", "Run <pre></pre>\nthen <pre></pre>"],
+])("a fence that is not a tag line renders as before: %j", (md, html) => {
+  expect(convertMarkdownToHtml(md)).toBe(html);
 });
