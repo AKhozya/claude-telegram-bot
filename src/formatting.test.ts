@@ -173,3 +173,16 @@ test.each(["c++", "c#", "f#", "objective-c", "shell-session", "python3", "x86-64
 test("a code block without a language tag keeps its first line", () => {
   expect(convertMarkdownToHtml("```\n++i;\n```")).toBe("<pre>++i;\n</pre>");
 });
+
+// A tag needs whitespace after it: on a one-line fence the code itself must not become the tag.
+test.each([
+  ["```./build.sh```", "<pre>./build.sh</pre>"],
+  ["```foo```", "<pre>foo</pre>"],
+  ["```c++ x```", "<pre> x</pre>"],
+])("one-line fence %s keeps its code", (md, html) => {
+  expect(convertMarkdownToHtml(md)).toBe(html);
+});
+
+test("two one-line fences on a line stay two code blocks", () => {
+  expect(convertMarkdownToHtml("```a``` and ```b```")).toBe("<pre>a</pre> and <pre>b</pre>");
+});
