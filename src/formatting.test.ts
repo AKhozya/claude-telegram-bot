@@ -144,3 +144,19 @@ describe("escapeHtml", () => {
 test.each(["***", "****", "*****", "---"])("%s horizontal rule becomes a blank line", (rule) => {
   expect(convertMarkdownToHtml(`a\n${rule}\nb`)).toBe("a\n\nb");
 });
+
+test("only a whole line of 3+ dashes or asterisks is a rule", () => {
+  expect(convertMarkdownToHtml("***bold italic***")).toContain("<b>bold italic</b>");
+  expect(convertMarkdownToHtml("--- note")).toBe("--- note");
+  expect(convertMarkdownToHtml("wait---")).toBe("wait---");
+  for (const line of ["-", "*", "--", "**"]) {
+    expect(convertMarkdownToHtml(`a\n${line}\nb`)).toBe(`a\n${line}\nb`);
+  }
+  expect(convertMarkdownToHtml("a\n-*-\nb")).toBe("a\n\nb");
+  expect(convertMarkdownToHtml("a\n*--\nb")).toBe("a\n\nb");
+});
+
+test("a rule at the start or end of a message adds no extra blank line", () => {
+  expect(convertMarkdownToHtml("***\nb")).toBe("\nb");
+  expect(convertMarkdownToHtml("a\n***")).toBe("a\n");
+});
