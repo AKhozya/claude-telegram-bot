@@ -249,6 +249,16 @@ describe("audit log text format, long values", () => {
     expect(log).toContain(`response: ${"b".repeat(498)}😀...\n`);
   });
 
+  // Every character outside the Basic Multilingual Plane is a surrogate pair, not only emoji:
+  // the first and last of them, a CJK ideograph and a math letter.
+  test.each(["\u{10000}", "𠀀", "𝐀", "\u{10FFFF}"])(
+    "%s across the cut is dropped whole too",
+    async (ch) => {
+      const log = await writeOne("a".repeat(499) + ch + "tail", "ok");
+      expect(log).toContain(`content: ${"a".repeat(499)}...\n`);
+    },
+  );
+
   test("a value of exactly 500 characters is kept as is", async () => {
     const log = await writeOne("c".repeat(498) + "😀", "short");
     expect(log).toContain(`content: ${"c".repeat(498)}😀\n`);
