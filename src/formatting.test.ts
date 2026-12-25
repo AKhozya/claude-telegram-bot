@@ -138,3 +138,9 @@ describe("escapeHtml", () => {
     expect(escapeHtml("")).toBe("");
   });
 });
+
+// The `*` bold passes used to run before the horizontal-rule pass, so a `***` or `****`
+// rule came out as a bold asterisk instead of a blank line.
+test.each(["***", "****", "*****", "---"])("%s horizontal rule becomes a blank line", (rule) => {
+  expect(convertMarkdownToHtml(`a\n${rule}\nb`)).toBe("a\n\nb");
+});
