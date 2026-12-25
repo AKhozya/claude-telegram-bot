@@ -198,6 +198,8 @@ test.each([
   ["```python\n\nx\n```", "<pre>\nx\n</pre>"],
   ["```\r\nx\r\n```", "<pre>\r\nx\r\n</pre>"],
   ["Run ```ls```\nthen ```pwd```", "Run <pre></pre>\nthen <pre></pre>"],
+  ["```python main.py\nx\n```", "<pre> main.py\nx\n</pre>"],
+  ["```npm install\nnpm start\n```", "<pre> install\nnpm start\n</pre>"],
 ])("a fence that is not a tag line renders as before: %j", (md, html) => {
   expect(convertMarkdownToHtml(md)).toBe(html);
 });
