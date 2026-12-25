@@ -210,3 +210,9 @@ test.each(["```c++\n\n\nint x;\n```", "```\n\n\nint x;\n```"])(
     expect(convertMarkdownToHtml(md)).toBe("<pre>\n\nint x;\n</pre>");
   },
 );
+
+test("a tag never runs past a closing fence on its line", () => {
+  expect(convertMarkdownToHtml("Run ```ls```\nthen ```pwd```")).toBe(
+    "Run <pre>ls</pre>\nthen <pre>pwd</pre>",
+  );
+});
