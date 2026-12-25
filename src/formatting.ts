@@ -51,7 +51,9 @@ export function convertMarkdownToHtml(text: string): string {
   const codeBlocks: string[] = [];
   const inlineCodes: string[] = [];
 
-  text = text.replace(/```(?:\w+)?\n?([\s\S]*?)```/g, (_, code) => {
+  // The language tag runs to the first space or newline: `\w+` stopped at the first
+  // non-word character, so ```c++ leaked "++" into the code (and ```c# a "#").
+  text = text.replace(/```(?:[^\s`]+)?\n?([\s\S]*?)```/g, (_, code) => {
     codeBlocks.push(code);
     return `\x00CODEBLOCK${codeBlocks.length - 1}\x00`;
   });

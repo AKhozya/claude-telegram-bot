@@ -160,3 +160,16 @@ test("a rule at the start or end of a message adds no extra blank line", () => {
   expect(convertMarkdownToHtml("***\nb")).toBe("\nb");
   expect(convertMarkdownToHtml("a\n***")).toBe("a\n");
 });
+
+// The fence's language tag was matched with `\w+`, which stops at the first non-word
+// character, so the rest of the tag (`++` of c++, `#` of c#) leaked into the code.
+test.each(["c++", "c#", "f#", "objective-c", "shell-session", "python3", "x86-64"])(
+  "a ```%s fence drops the whole language tag",
+  (lang) => {
+    expect(convertMarkdownToHtml("```" + lang + "\nint x;\n```")).toBe("<pre>int x;\n</pre>");
+  },
+);
+
+test("a code block without a language tag keeps its first line", () => {
+  expect(convertMarkdownToHtml("```\n++i;\n```")).toBe("<pre>++i;\n</pre>");
+});
