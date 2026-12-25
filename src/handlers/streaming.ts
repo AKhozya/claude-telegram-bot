@@ -144,10 +144,14 @@ function sendFailureReason(error: unknown): string {
   }
 }
 
+// The limit counts UTF-16 units, so the cut can land between the two halves of an emoji.
+// Half an emoji is not valid text, so step back and drop the whole character instead.
 function buttonLabel(option: string): string {
-  return option.length > BUTTON_LABEL_MAX_LENGTH
-    ? option.slice(0, BUTTON_LABEL_MAX_LENGTH) + "..."
-    : option;
+  if (option.length <= BUTTON_LABEL_MAX_LENGTH) return option;
+  let cut = BUTTON_LABEL_MAX_LENGTH;
+  const last = option.charCodeAt(cut - 1);
+  if (last >= 0xd800 && last <= 0xdbff) cut -= 1;
+  return option.slice(0, cut) + "...";
 }
 
 export function createAskUserKeyboard(requestId: string, options: string[]): InlineKeyboard {
