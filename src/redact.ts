@@ -53,9 +53,44 @@ function redactArg(arg: unknown, secrets: readonly string[]): unknown {
   if (!secrets.some((s) => text.includes(s))) {
     return arg;
   }
-  let out = text;
+  return redactText(text, secrets);
+}
+
+/**
+ * Replace every stretch of `text` covered by a secret with one `<redacted>`.
+ *
+ * All matches are found in the ORIGINAL text first. Replacing one secret at a time let a
+ * secret inside a longer one (or overlapping its edge) cut that one apart, and the rest of
+ * it was printed: secrets ["abc", "xxabcyy"] turned "xxabcyy" into "xx<redacted>yy".
+ * Overlapping matches merge; matches that only touch stay separate, as before.
+ */
+function redactText(text: string, secrets: readonly string[]): string {
+  const ranges: [start: number, end: number][] = [];
   for (const s of secrets) {
-    out = out.replaceAll(s, "<redacted>");
+    for (let at = text.indexOf(s); at !== -1; at = text.indexOf(s, at + 1)) {
+      ranges.push([at, at + s.length]);
+    }
   }
-  return out;
+  ranges.sort((a, b) => a[0] - b[0]);
+
+  let out = "";
+  let pos = 0;
+  let openEnd = -1;
+  for (const [start, end] of ranges) {
+    if (start < openEnd) {
+      openEnd = Math.max(openEnd, end);
+      continue;
+    }
+    if (openEnd !== -1) {
+      out += "<redacted>";
+      pos = openEnd;
+    }
+    out += text.slice(pos, start);
+    openEnd = end;
+  }
+  if (openEnd !== -1) {
+    out += "<redacted>";
+    pos = openEnd;
+  }
+  return out + text.slice(pos);
 }

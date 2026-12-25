@@ -99,6 +99,32 @@ describe("installConsoleRedaction", () => {
     expect(console.error).toBe(before);
   });
 
+  // Replacing one secret at a time let a short secret split a longer one that contains
+  // it, so the rest of the longer secret was printed ("xx<redacted>yy").
+  test.each([
+    [
+      "one secret inside another, shorter listed first",
+      ["inner", `xx-inner-${TOKEN}`],
+      `xx-inner-${TOKEN}`,
+    ],
+    [
+      "one secret inside another, longer listed first",
+      [`xx-inner-${TOKEN}`, "inner"],
+      `xx-inner-${TOKEN}`,
+    ],
+    ["two secrets that overlap at the edges", [`pre-${TOKEN.slice(0, 20)}`, TOKEN], `pre-${TOKEN}`],
+  ])("%s: no part of either is printed", (_name, secrets, leaked) => {
+    installConsoleRedaction(secrets);
+    console.error(`before ${leaked} after`);
+    expect(printed[0]![0]).toBe("before <redacted> after");
+  });
+
+  test("separate occurrences stay separately redacted", () => {
+    installConsoleRedaction([TOKEN, "trigger-secret-value"]);
+    console.log(`${TOKEN}${TOKEN} x trigger-secret-value`);
+    expect(printed[0]![0]).toBe("<redacted><redacted> x <redacted>");
+  });
+
   test("every console method is covered", () => {
     installConsoleRedaction([TOKEN]);
     for (const m of METHODS) {
