@@ -15,7 +15,7 @@ I've started using Claude Code as a personal assistant, and I've built this bot 
 
 Claude Code is described as an AI **coding agent**, but it is a capable **general-purpose agent** too, given the right instructions, context, and tools.
 
-To achieve this, I set up a folder with a CLAUDE.md that teaches Claude about me (my preferences, where my notes live, my workflows), has a set of tools and scripts based on my needs, and pointed this bot at that folder.
+To do this, I set up a folder with a CLAUDE.md that teaches Claude about me (my preferences, where my notes live, my workflows) and a set of tools and scripts for my needs. Then I pointed this bot at that folder.
 
 → **[See the Personal Assistant Guide](docs/personal-assistant-guide.md)** for detailed setup and examples.
 
