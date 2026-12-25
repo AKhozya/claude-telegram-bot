@@ -218,6 +218,43 @@ describe("audit log permissions", () => {
   }, 20000);
 });
 
+// The text format shortens a long message or reply to 500 characters. Counting UTF-16 units,
+// a cut through an emoji kept half of it, and the file got a broken character before "...".
+describe("audit log text format, long values", () => {
+  beforeEach(() => rmSync(AUDIT_PATH, { force: true }));
+  afterEach(() => rmSync(AUDIT_PATH, { force: true }));
+
+  const writeOne = async (content: string, response: string) => {
+    const proc = Bun.spawn(
+      [
+        "bun",
+        "-e",
+        `const { auditLog } = await import("${import.meta.dir}/utils.ts");
+       await auditLog(1, "tester", "TEXT", ${JSON.stringify(content)}, ${JSON.stringify(response)});`,
+      ],
+      {
+        env: { ...process.env, AUDIT_LOG_PATH: AUDIT_PATH, AUDIT_LOG_JSON: "false" },
+        stdout: "ignore",
+        stderr: "inherit",
+      },
+    );
+    expect(await proc.exited).toBe(0);
+    return readFileSync(AUDIT_PATH, "utf8");
+  };
+
+  test("an emoji across the 500-character cut is dropped whole, never halved", async () => {
+    const log = await writeOne("a".repeat(499) + "😀tail", "b".repeat(498) + "😀😀tail");
+    expect(log).not.toContain("\uFFFD");
+    expect(log).toContain(`content: ${"a".repeat(499)}...\n`);
+    expect(log).toContain(`response: ${"b".repeat(498)}😀...\n`);
+  });
+
+  test("a value of exactly 500 characters is kept as is", async () => {
+    const log = await writeOne("c".repeat(498) + "😀", "short");
+    expect(log).toContain(`content: ${"c".repeat(498)}😀\n`);
+  });
+});
+
 describe("reapTempDir", () => {
   const dir = `/tmp/reaper-test-${process.pid}`;
   const fresh = () => {
