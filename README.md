@@ -202,7 +202,7 @@ Multiple layers protect against misuse:
 3. **OS Bash sandbox** - Bash runs under Seatbelt (macOS) or bubblewrap (Linux), fail-closed and on by default; `BASH_SANDBOX_ENABLED=false` only for environments that block unprivileged user namespaces
 4. **Command safety** - Destructive patterns like `rm -rf /` are blocked. This denylist is **best-effort only** — it is trivially bypassable by construction; real containment comes from the pre-execution gate, the OS sandbox, the path allowlist, and running the bot in a container
 5. **Rate limiting** - Prevents runaway usage
-6. **Audit logging** - All interactions logged to `/tmp/claude-telegram-audit.log`
+6. **Audit logging** - All interactions logged to `/tmp/claude-telegram-audit.log` by default (set `AUDIT_LOG_PATH` to change it)
 
 Because the bot runs the Agent SDK with `permissionMode: bypassPermissions`, layers 2–4 (plus the container boundary) are the enforcing controls — not the advisory system prompt.
 

@@ -63,6 +63,8 @@ export function convertMarkdownToHtml(text: string): string {
 
   text = escapeHtml(text);
 
+  // Before the bold passes, which would turn a `***` rule into <b>*</b>.
+  text = text.replace(/^[-*]{3,}$/gm, "");
   text = text.replace(/^#{1,6}\s+(.+)$/gm, "<b>$1</b>\n");
   text = text.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
 
@@ -82,7 +84,6 @@ export function convertMarkdownToHtml(text: string): string {
 
   text = convertBlockquotes(text);
   text = text.replace(/^[-*] /gm, "• ");
-  text = text.replace(/^[-*]{3,}$/gm, "");
   text = text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>');
 
   // Restore code blocks. Use a replacement FUNCTION, not a string — a string
