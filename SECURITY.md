@@ -41,7 +41,7 @@ User sends message → Check user ID in allowlist → Reject if not authorized
 
 - User IDs are numeric and cannot be spoofed in Telegram
 - Get your ID from [@userinfobot](https://t.me/userinfobot)
-- Unauthorized updates are dropped silently — no message and no log entry, so the bot never advertises itself to strangers. A callback query is acked so the button's loading spinner clears, which returns no content
+- Unauthorized updates are dropped silently — no message and no log entry, so the bot never advertises itself to strangers. The one exception is a button press: the bot answers it with an empty acknowledgement, so Telegram clears the button's loading spinner, and the stranger still sees no text
 
 ### Layer 2: Rate Limiting
 
