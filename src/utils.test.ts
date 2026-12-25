@@ -259,6 +259,13 @@ describe("audit log text format, long values", () => {
     },
   );
 
+  // The log must show what was sent. An accent written as e + U+0301 stays two characters,
+  // not recomposed to é, and the cut still counts the original characters.
+  test("a decomposed accent is logged as sent, and the cut counts it as sent", async () => {
+    const log = await writeOne("e\u0301".repeat(300), "ok");
+    expect(log).toContain(`content: ${"e\u0301".repeat(250)}...\n`);
+  });
+
   test("a value of exactly 500 characters is kept as is", async () => {
     const log = await writeOne("c".repeat(498) + "😀", "short");
     expect(log).toContain(`content: ${"c".repeat(498)}😀\n`);
