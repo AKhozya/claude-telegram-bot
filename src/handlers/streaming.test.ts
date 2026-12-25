@@ -157,6 +157,18 @@ describe("ask_user keyboard styling", () => {
     expect(isWellFormed(answered.text)).toBe(true);
   });
 
+  // Every character outside the Basic Multilingual Plane is a pair, not only emoji: the
+  // first (U+10000, high half 0xD800), a CJK ideograph, a math letter, and the last (U+10FFFF,
+  // high half 0xDBFF).
+  test.each(["\u{10000}", "𠀀", "𝐀", "\u{10FFFF}"])(
+    "a cut inside %p drops the whole character",
+    (char) => {
+      const option = `${"x".repeat(29)}${char} and more`;
+      const asked = createAskUserKeyboard("req1", [option]).inline_keyboard[0]![0]!;
+      expect(asked.text).toBe(`${"x".repeat(29)}...`);
+    },
+  );
+
   test("an emoji that fits whole before the cut is kept", () => {
     const option = `${"x".repeat(28)}😀 and more`; // 😀 sits at units 28-29
     const asked = createAskUserKeyboard("req1", [option]).inline_keyboard[0]![0]!;
