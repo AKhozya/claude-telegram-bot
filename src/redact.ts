@@ -63,10 +63,14 @@ function redactArg(arg: unknown, secrets: readonly string[]): unknown {
  * secret inside a longer one (or overlapping its edge) cut that one apart, and the rest of
  * it was printed: secrets ["abc", "xxabcyy"] turned "xxabcyy" into "xx<redacted>yy".
  * Overlapping matches merge; matches that only touch stay separate, as before.
+ * Exported for the test.
  */
-function redactText(text: string, secrets: readonly string[]): string {
+export function redactText(text: string, secrets: readonly string[]): string {
   const ranges: [start: number, end: number][] = [];
   for (const s of secrets) {
+    // indexOf("") never returns -1, so an empty secret would never end this loop. The
+    // caller filters them out too; this loop must not depend on that.
+    if (s.length === 0) continue;
     for (let at = text.indexOf(s); at !== -1; at = text.indexOf(s, at + 1)) {
       ranges.push([at, at + s.length]);
     }

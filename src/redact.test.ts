@@ -1,6 +1,6 @@
 import { describe, test, expect, beforeEach, afterEach } from "bun:test";
 import { inspect } from "node:util";
-import { installConsoleRedaction } from "./redact";
+import { installConsoleRedaction, redactText } from "./redact";
 
 const TOKEN = "8430599999:AAtestTOKENtestTOKENtestTOKEN";
 
@@ -147,4 +147,34 @@ describe("installConsoleRedaction", () => {
       expect(args[0] as string).not.toContain(TOKEN);
     }
   });
+});
+
+// The search loop must not hang on an empty secret, whatever its caller filters first. It runs
+// in a subprocess with a deadline: an endless loop would otherwise hang the whole test run.
+describe("redactText", () => {
+  test("an empty secret is skipped, and the others are still redacted", async () => {
+    const proc = Bun.spawn(
+      [
+        "bun",
+        "-e",
+        `const { redactText } = await import("${import.meta.dir}/redact.ts");
+         console.log(JSON.stringify([
+           redactText(${JSON.stringify(`a ${TOKEN} b`)}, ["", ${JSON.stringify(TOKEN)}, ""]),
+           redactText("nothing here", [""]),
+         ]));`,
+      ],
+      { stdout: "pipe", stderr: "inherit" },
+    );
+    try {
+      const outcome = await Promise.race([
+        proc.exited,
+        Bun.sleep(5000).then(() => "still running"),
+      ]);
+      expect(outcome).toBe(0);
+      const out = JSON.parse(await new Response(proc.stdout).text());
+      expect(out).toEqual(["a <redacted> b", "nothing here"]);
+    } finally {
+      proc.kill();
+    }
+  }, 20000);
 });
