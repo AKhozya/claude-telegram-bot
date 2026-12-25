@@ -142,6 +142,32 @@ describe("ask_user keyboard styling", () => {
       [{ text: `${"x".repeat(30)}...`, disabled: {} }],
     ]);
   });
+
+  // An emoji is two UTF-16 units. Cutting at 30 units between them leaves half an emoji,
+  // which is not valid text, so the whole emoji is dropped instead.
+  test("a long label never ends in half an emoji", () => {
+    const option = `${"x".repeat(29)}😀 and more`; // 😀 sits at units 29-30
+    const isWellFormed = (s: string) =>
+      !/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(s);
+    const asked = createAskUserKeyboard("req1", [option]).inline_keyboard[0]![0]!;
+    const answered = createAnsweredKeyboard([option], 0).inline_keyboard[0]![0]!;
+    expect(asked.text).toBe(`${"x".repeat(29)}...`);
+    expect(answered.text).toBe(`✓ ${"x".repeat(29)}...`);
+    expect(isWellFormed(asked.text)).toBe(true);
+    expect(isWellFormed(answered.text)).toBe(true);
+  });
+
+  test("an emoji that fits whole before the cut is kept", () => {
+    const option = `${"x".repeat(28)}😀 and more`; // 😀 sits at units 28-29
+    const asked = createAskUserKeyboard("req1", [option]).inline_keyboard[0]![0]!;
+    expect(asked.text).toBe(`${"x".repeat(28)}😀...`);
+  });
+
+  test("a label of exactly 30 units ending in an emoji is not cut", () => {
+    const option = `${"x".repeat(28)}😀`;
+    const asked = createAskUserKeyboard("req1", [option]).inline_keyboard[0]![0]!;
+    expect(asked.text).toBe(option);
+  });
 });
 
 describe("splitMarkdownForTelegram", () => {
