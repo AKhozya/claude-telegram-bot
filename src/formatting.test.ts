@@ -1,5 +1,5 @@
 import { describe, test, expect } from "bun:test";
-import { convertMarkdownToHtml, describeError, formatToolStatus } from "./formatting";
+import { convertMarkdownToHtml, describeError, escapeHtml, formatToolStatus } from "./formatting";
 
 // #5 audit: code was restored via `text.replace(placeholder, "<pre>"+code+"</pre>")`.
 // A STRING replacement interprets `$$`/`$&`/`` $` ``/`$'` in the code as special
@@ -123,5 +123,18 @@ describe("formatToolStatus image detection", () => {
   // flag would break it silently.
   test("a trailing newline is not stripped before matching", () => {
     expect(viewing("/tmp/shot.png\n")).not.toBe("👀 Viewing");
+  });
+});
+
+// escapeHtml feeds Telegram's HTML parse mode. `&` must be replaced first, or the
+// `&` of each new entity would be escaped again (`<` -> `&amp;lt;`).
+describe("escapeHtml", () => {
+  test("escapes &, <, > and double quotes, each exactly once", () => {
+    expect(escapeHtml(`a & b <i>"x"</i>`)).toBe("a &amp; b &lt;i&gt;&quot;x&quot;&lt;/i&gt;");
+  });
+
+  test("leaves plain text and single quotes unchanged", () => {
+    expect(escapeHtml("it's fine")).toBe("it's fine");
+    expect(escapeHtml("")).toBe("");
   });
 });
