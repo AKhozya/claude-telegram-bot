@@ -174,15 +174,25 @@ test("a code block without a language tag keeps its first line", () => {
   expect(convertMarkdownToHtml("```\n++i;\n```")).toBe("<pre>++i;\n</pre>");
 });
 
-// A tag needs whitespace after it: on a one-line fence the code itself must not become the tag.
+// Only a line break ends a tag: on a one-line fence no part of the code becomes the tag.
 test.each([
   ["```./build.sh```", "<pre>./build.sh</pre>"],
+  ["```./run.sh --fast```", "<pre>./run.sh --fast</pre>"],
   ["```foo```", "<pre>foo</pre>"],
-  ["```c++ x```", "<pre> x</pre>"],
 ])("one-line fence %s keeps its code", (md, html) => {
   expect(convertMarkdownToHtml(md)).toBe(html);
 });
 
 test("two one-line fences on a line stay two code blocks", () => {
   expect(convertMarkdownToHtml("```a``` and ```b```")).toBe("<pre>a</pre> and <pre>b</pre>");
+});
+
+test.each(["\r\n", "\n"])("a ```c++ fence with %j line endings drops the tag", (eol) => {
+  expect(convertMarkdownToHtml("```c++" + eol + "int x;" + eol + "```")).toBe(
+    "<pre>int x;" + eol + "</pre>",
+  );
+});
+
+test("a fence tag followed by trailing spaces is still dropped", () => {
+  expect(convertMarkdownToHtml("```c++  \nint x;\n```")).toBe("<pre>int x;\n</pre>");
 });
