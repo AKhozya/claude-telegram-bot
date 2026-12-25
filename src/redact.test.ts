@@ -119,6 +119,18 @@ describe("installConsoleRedaction", () => {
     expect(printed[0]![0]).toBe("before <redacted> after");
   });
 
+  test("a secret that overlaps itself is redacted in full", () => {
+    installConsoleRedaction(["abab"]);
+    console.log("x ababab y");
+    expect(printed[0]![0]).toBe("x <redacted> y");
+  });
+
+  test("two secrets sharing a single character merge into one redaction", () => {
+    installConsoleRedaction(["secretA", "Asecret"]);
+    console.log("x secretAsecret y");
+    expect(printed[0]![0]).toBe("x <redacted> y");
+  });
+
   test("separate occurrences stay separately redacted", () => {
     installConsoleRedaction([TOKEN, "trigger-secret-value"]);
     console.log(`${TOKEN}${TOKEN} x trigger-secret-value`);
