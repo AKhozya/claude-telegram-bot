@@ -196,3 +196,17 @@ test.each(["\r\n", "\n"])("a ```c++ fence with %j line endings drops the tag", (
 test("a fence tag followed by trailing spaces is still dropped", () => {
   expect(convertMarkdownToHtml("```c++  \nint x;\n```")).toBe("<pre>int x;\n</pre>");
 });
+
+test.each(["python main.py", "js {1,3}", 'c++ title="x"'])(
+  "a ```%s fence drops its whole opening line",
+  (info) => {
+    expect(convertMarkdownToHtml("```" + info + "\nint x;\n```")).toBe("<pre>int x;\n</pre>");
+  },
+);
+
+test.each(["```c++\n\n\nint x;\n```", "```\n\n\nint x;\n```"])(
+  "blank lines at the top of the code survive: %j",
+  (md) => {
+    expect(convertMarkdownToHtml(md)).toBe("<pre>\n\nint x;\n</pre>");
+  },
+);
