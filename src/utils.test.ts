@@ -329,6 +329,22 @@ describe("reapTempDir", () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
+  // The keep test is `age < maxAgeMs`, so an entry exactly at the limit is already stale.
+  // `now` is pinned to each file's own mtime so the boundary is exact, not clock-dependent.
+  test("removes an entry exactly at the retention limit, keeps one 1 ms younger", async () => {
+    fresh();
+    writeFileSync(`${dir}/at-limit.mp4`, "x");
+    age(`${dir}/at-limit.mp4`, 2);
+    const mtime = lstatSync(`${dir}/at-limit.mp4`).mtimeMs;
+
+    expect(await reapTempDir(dir, HOUR, mtime + HOUR - 1)).toBe(0);
+    expect(existsSync(`${dir}/at-limit.mp4`)).toBe(true);
+
+    expect(await reapTempDir(dir, HOUR, mtime + HOUR)).toBe(1);
+    expect(existsSync(`${dir}/at-limit.mp4`)).toBe(false);
+    rmSync(dir, { recursive: true, force: true });
+  });
+
   test("a missing directory is survivable, not a throw", async () => {
     expect(await reapTempDir(`/tmp/does-not-exist-${process.pid}`, HOUR)).toBe(0);
   });
