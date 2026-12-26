@@ -203,3 +203,69 @@ test.each([
 ])("a fence that is not a tag line renders as before: %j", (md, html) => {
   expect(convertMarkdownToHtml(md)).toBe(html);
 });
+
+// `truncate` cut at a UTF-16 index, so a character above U+FFFF (an emoji) that straddled
+// the limit lost its second half and the tool status ended in a broken character.
+const loneSurrogate = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
+
+test.each(["😀", "\u{10000}", "𠀀", "𝐀", "\u{10FFFF}"])(
+  "a tool status never cuts %s in half",
+  (ch) => {
+    // 49 ASCII units, then the pair at units 49-50: the 50-unit limit falls inside it.
+    const out = formatToolStatus("Bash", { command: "a".repeat(49) + ch + "tail" });
+    expect(out).toBe(`▶️ <code>${"a".repeat(49)}...</code>`);
+    expect(out).not.toMatch(loneSurrogate);
+  },
+);
+
+test.each([
+  ["Grep", { pattern: "b".repeat(39) + "😀x" }, 40],
+  ["Grep", { pattern: "b".repeat(29) + "😀x", path: "/a/b/c" }, 30],
+  ["WebSearch", { query: "b".repeat(49) + "😀x" }, 50],
+])("%s keeps whole characters when its text is cut", (tool, input, max) => {
+  const out = formatToolStatus(tool as string, input as Record<string, unknown>);
+  expect(out).toContain("b".repeat((max as number) - 1) + "...");
+  expect(out).not.toMatch(loneSurrogate);
+});
+
+test("an emoji that fits whole before the limit is kept", () => {
+  const out = formatToolStatus("Bash", { command: "a".repeat(48) + "😀" + "tail" });
+  expect(out).toContain("a".repeat(48) + "😀...");
+});
+
+test.each([
+  ["leading spaces, trimmed away", "   " + "a".repeat(49) + "😀tail"],
+  ["a space after the emoji", "a".repeat(49) + "😀 tail"],
+  ["a newline after the emoji", "a".repeat(49) + "😀\ntail"],
+  ["leading newline and trailing space", "\n" + "a".repeat(49) + "😀 \ntail "],
+])("a cut emoji stays whole with %s", (_, command) => {
+  const out = formatToolStatus("Bash", { command });
+  expect(out).toBe(`▶️ <code>${"a".repeat(49)}...</code>`);
+  expect(out).not.toMatch(loneSurrogate);
+});
+
+// Text that already holds half an emoji: a lone high surrogate right at the limit, followed
+// by a space, is dropped too, so the status never ends in a broken character.
+test("a lone half emoji followed by a space at the limit is dropped", () => {
+  const out = formatToolStatus("Bash", { command: "a".repeat(49) + "\ud83d tail" });
+  expect(out).toBe(`▶️ <code>${"a".repeat(49)}...</code>`);
+  expect(out).not.toMatch(loneSurrogate);
+});
+
+test.each([
+  ["at the very end", "a".repeat(49) + "😀"],
+  ["at the end before trimmed spaces", "a".repeat(49) + "😀   "],
+  ["at the end before a trimmed newline", "a".repeat(49) + "😀\n"],
+])("an emoji %s that crosses the limit stays whole", (_, command) => {
+  const out = formatToolStatus("Bash", { command });
+  expect(out).toBe(`▶️ <code>${"a".repeat(49)}...</code>`);
+  expect(out).not.toMatch(loneSurrogate);
+});
+
+// Only the broken half is dropped: a cut that ends in a space keeps it, as before the fix.
+test.each([
+  ["git commit -m " + "a".repeat(35) + " tail", "git commit -m " + "a".repeat(35) + " "],
+  ["a".repeat(47) + "😀 tail", "a".repeat(47) + "😀 "],
+])("a cut that ends in a space keeps it: %s", (command, shown) => {
+  expect(formatToolStatus("Bash", { command })).toBe(`▶️ <code>${shown}...</code>`);
+});

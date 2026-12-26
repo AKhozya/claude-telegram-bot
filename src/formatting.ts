@@ -156,7 +156,11 @@ function truncate(text: string, maxLen = 60): string {
   // A newline would break the single-line tool-status message.
   const cleaned = text.replace(/\n/g, " ").trim();
   if (cleaned.length <= maxLen) return cleaned;
-  return cleaned.slice(0, maxLen) + "...";
+  // Half an emoji is not valid text, so step back and drop the whole character instead.
+  let cut = maxLen;
+  const last = cleaned.charCodeAt(cut - 1);
+  if (last >= 0xd800 && last <= 0xdbff) cut -= 1;
+  return cleaned.slice(0, cut) + "...";
 }
 
 function code(text: string): string {
