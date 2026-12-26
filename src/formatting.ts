@@ -51,7 +51,9 @@ export function convertMarkdownToHtml(text: string): string {
   const codeBlocks: string[] = [];
   const inlineCodes: string[] = [];
 
-  text = text.replace(/```(?:\w+)?\n?([\s\S]*?)```/g, (_, code) => {
+  // A tag line (```c++, ```c#) is dropped whole: `\w+` alone stopped at the first non-word
+  // character and leaked "++" into the code. Every other fence keeps the old `\w+` rule.
+  text = text.replace(/```(?:[^\s`]+[ \t]*\r?\n|(?:\w+)?\n?)([\s\S]*?)```/g, (_, code) => {
     codeBlocks.push(code);
     return `\x00CODEBLOCK${codeBlocks.length - 1}\x00`;
   });
