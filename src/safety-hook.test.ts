@@ -1,5 +1,5 @@
 import { afterAll, afterEach, expect, test } from "bun:test";
-import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "fs";
+import { chmodSync, existsSync, mkdtempSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
 
@@ -190,32 +190,20 @@ test.each([
   expect(await runSafetyHook(INPUT)).toEqual(expected);
 });
 
-// The other side of the race: a script that exits 0 without reading its input is gone
-// before the write, the write fails, and that must deny, not allow. The fake spawn waits
-// until `ps` shows the child as exited (a zombie, or reaped already), not a fixed time: a
-// fixed pause that ended before a slow bash exited would let the write succeed and fail
-// this test for no fault of the hook. Our own pid is listed too, so a `ps` that cannot
-// answer throws instead of reading as "child gone".
-test("a script that exits 0 before its input is written still denies", async () => {
+// If the write fails because the pipe is closed, the hook must deny even if the script exits 0.
+// The fake spawn waits for a marker file, because a fixed delay can end before bash closes
+// stdin. Not `ps -p <pid>`: the image's BusyBox `ps` has no `-p`.
+test("a script that closes stdin before the write and exits 0 still denies", async () => {
   const path = join(scratch, "no-read.sh");
-  writeFileSync(path, "#!/bin/bash\nexit 0\n");
+  const closed = `${path}.closed`;
+  writeFileSync(path, '#!/bin/bash\nexec 0<&-\n: >"$0.closed"\nexit 0\n');
   chmodSync(path, 0o755);
   process.env.SAFETY_HOOK = path;
   runner.spawn = (cmd: string[], timeoutMs: number) => {
     const proc = realSpawn(cmd, timeoutMs);
     const giveUp = Date.now() + 5000;
-    for (;;) {
-      const rows = Bun.spawnSync(["ps", "-o", "pid=,stat=", "-p", `${process.pid},${proc.pid}`])
-        .stdout.toString()
-        .trim()
-        .split("\n")
-        .map((row) => row.trim().split(/\s+/));
-      if (!rows.some(([pid]) => pid === String(process.pid))) {
-        throw new Error("ps could not list processes");
-      }
-      const child = rows.find(([pid]) => pid === String(proc.pid));
-      if (!child || child[1]?.startsWith("Z")) break;
-      if (Date.now() > giveUp) throw new Error(`child still running (ps: ${child[1]})`);
+    while (!existsSync(closed)) {
+      if (Date.now() > giveUp) throw new Error("the script did not close its stdin");
       Bun.sleepSync(10);
     }
     return proc;
