@@ -272,6 +272,36 @@ describe("audit log text format, long values", () => {
   });
 });
 
+// The JSON format is the full record: only the text format shortens a long message or reply.
+describe("audit log JSON format, long values", () => {
+  beforeEach(() => rmSync(AUDIT_PATH, { force: true }));
+  afterEach(() => rmSync(AUDIT_PATH, { force: true }));
+
+  test("a message and a reply longer than 500 characters are kept in full", async () => {
+    const content = "a".repeat(700) + "😀" + "tail of the message";
+    const response = "b".repeat(1200) + "end of the reply";
+    const proc = Bun.spawn(
+      [
+        "bun",
+        "-e",
+        `const { auditLog } = await import("${import.meta.dir}/utils.ts");
+       await auditLog(1, "tester", "TEXT", ${JSON.stringify(content)}, ${JSON.stringify(response)});`,
+      ],
+      {
+        env: { ...process.env, AUDIT_LOG_PATH: AUDIT_PATH, AUDIT_LOG_JSON: "true" },
+        stdout: "ignore",
+        stderr: "inherit",
+      },
+    );
+    expect(await proc.exited).toBe(0);
+    const lines = readFileSync(AUDIT_PATH, "utf8").trimEnd().split("\n");
+    expect(lines).toHaveLength(1);
+    const record = JSON.parse(lines[0]!);
+    expect(record.content).toBe(content);
+    expect(record.response).toBe(response);
+  });
+});
+
 describe("reapTempDir", () => {
   const dir = `/tmp/reaper-test-${process.pid}`;
   const fresh = () => {
