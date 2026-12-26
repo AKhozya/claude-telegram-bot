@@ -192,8 +192,10 @@ test.each([
 
 // The other side of the race: a script that exits 0 without reading its input is gone
 // before the write, the write fails, and that must deny, not allow. The fake spawn waits
-// until `ps` shows the child as exited (a zombie, or reaped already), not a fixed time, so
-// a slow bash start cannot turn this into a pass for the wrong reason.
+// until `ps` shows the child as exited (a zombie, or reaped already), not a fixed time: a
+// fixed pause that ended before a slow bash exited would let the write succeed and fail
+// this test for no fault of the hook. Our own pid is listed too, so a `ps` that cannot
+// answer throws instead of reading as "child gone".
 test("a script that exits 0 before its input is written still denies", async () => {
   const path = join(scratch, "no-read.sh");
   writeFileSync(path, "#!/bin/bash\nexit 0\n");
@@ -203,11 +205,17 @@ test("a script that exits 0 before its input is written still denies", async () 
     const proc = realSpawn(cmd, timeoutMs);
     const giveUp = Date.now() + 5000;
     for (;;) {
-      const stat = Bun.spawnSync(["ps", "-o", "stat=", "-p", String(proc.pid)])
+      const rows = Bun.spawnSync(["ps", "-o", "pid=,stat=", "-p", `${process.pid},${proc.pid}`])
         .stdout.toString()
-        .trim();
-      if (stat === "" || stat.startsWith("Z")) break;
-      if (Date.now() > giveUp) throw new Error(`child still running (ps: ${stat})`);
+        .trim()
+        .split("\n")
+        .map((row) => row.trim().split(/\s+/));
+      if (!rows.some(([pid]) => pid === String(process.pid))) {
+        throw new Error("ps could not list processes");
+      }
+      const child = rows.find(([pid]) => pid === String(proc.pid));
+      if (!child || child[1]?.startsWith("Z")) break;
+      if (Date.now() > giveUp) throw new Error(`child still running (ps: ${child[1]})`);
       Bun.sleepSync(10);
     }
     return proc;
