@@ -243,3 +243,11 @@ test.each([
   expect(out).toBe(`▶️ <code>${"a".repeat(49)}...</code>`);
   expect(out).not.toMatch(loneSurrogate);
 });
+
+// Text that already holds half an emoji: a lone high surrogate right at the limit, followed
+// by a space, is dropped too, so the status never ends in a broken character.
+test("a lone half emoji followed by a space at the limit is dropped", () => {
+  const out = formatToolStatus("Bash", { command: "a".repeat(49) + "\ud83d tail" });
+  expect(out).toBe(`▶️ <code>${"a".repeat(49)}...</code>`);
+  expect(out).not.toMatch(loneSurrogate);
+});
