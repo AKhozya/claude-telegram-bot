@@ -203,3 +203,32 @@ test.each([
 ])("a fence that is not a tag line renders as before: %j", (md, html) => {
   expect(convertMarkdownToHtml(md)).toBe(html);
 });
+
+// `truncate` cut at a UTF-16 index, so a character above U+FFFF (an emoji) that straddled
+// the limit lost its second half and the tool status ended in a broken character.
+const loneSurrogate = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
+
+test.each(["😀", "\u{10000}", "𠀀", "𝐀", "\u{10FFFF}"])(
+  "a tool status never cuts %s in half",
+  (ch) => {
+    // 49 ASCII units, then the pair at units 49-50: the 50-unit limit falls inside it.
+    const out = formatToolStatus("Bash", { command: "a".repeat(49) + ch + "tail" });
+    expect(out).toBe(`▶️ <code>${"a".repeat(49)}...</code>`);
+    expect(out).not.toMatch(loneSurrogate);
+  },
+);
+
+test.each([
+  ["Grep", { pattern: "b".repeat(39) + "😀x" }, 40],
+  ["Grep", { pattern: "b".repeat(29) + "😀x", path: "/a/b/c" }, 30],
+  ["WebSearch", { query: "b".repeat(49) + "😀x" }, 50],
+])("%s keeps whole characters when its text is cut", (tool, input, max) => {
+  const out = formatToolStatus(tool as string, input as Record<string, unknown>);
+  expect(out).toContain("b".repeat((max as number) - 1) + "...");
+  expect(out).not.toMatch(loneSurrogate);
+});
+
+test("an emoji that fits whole before the limit is kept", () => {
+  const out = formatToolStatus("Bash", { command: "a".repeat(48) + "😀" + "tail" });
+  expect(out).toContain("a".repeat(48) + "😀...");
+});
