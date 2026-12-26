@@ -232,3 +232,14 @@ test("an emoji that fits whole before the limit is kept", () => {
   const out = formatToolStatus("Bash", { command: "a".repeat(48) + "😀" + "tail" });
   expect(out).toContain("a".repeat(48) + "😀...");
 });
+
+test.each([
+  ["leading spaces, trimmed away", "   " + "a".repeat(49) + "😀tail"],
+  ["a space after the emoji", "a".repeat(49) + "😀 tail"],
+  ["a newline after the emoji", "a".repeat(49) + "😀\ntail"],
+  ["leading newline and trailing space", "\n" + "a".repeat(49) + "😀 \ntail "],
+])("a cut emoji stays whole with %s", (_, command) => {
+  const out = formatToolStatus("Bash", { command });
+  expect(out).toBe(`▶️ <code>${"a".repeat(49)}...</code>`);
+  expect(out).not.toMatch(loneSurrogate);
+});
