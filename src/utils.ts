@@ -74,6 +74,15 @@ async function isPrivate(handle: fs.FileHandle): Promise<boolean> {
   return check();
 }
 
+/**
+ * The first `max` UTF-16 units of `text`, one fewer if the cut would keep only the first half
+ * of an emoji (a surrogate pair). That half alone is written to the file as a broken character.
+ */
+function cutAt(text: string, max: number): string {
+  const cut = text.slice(0, max);
+  return /[\uD800-\uDBFF]$/.test(cut) ? cut.slice(0, -1) : cut;
+}
+
 async function writeAuditLog(event: AuditEvent): Promise<void> {
   let handle: fs.FileHandle | undefined;
   try {
@@ -96,7 +105,7 @@ async function writeAuditLog(event: AuditEvent): Promise<void> {
       for (const [key, value] of Object.entries(event)) {
         let displayValue = value;
         if ((key === "content" || key === "response") && String(value).length > 500) {
-          displayValue = String(value).slice(0, 500) + "...";
+          displayValue = cutAt(String(value), 500) + "...";
         }
         lines.push(`${key}: ${displayValue}`);
       }

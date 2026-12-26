@@ -138,3 +138,68 @@ describe("escapeHtml", () => {
     expect(escapeHtml("")).toBe("");
   });
 });
+
+// The `*` bold passes used to run before the horizontal-rule pass, so a `***` or `****`
+// rule came out as a bold asterisk instead of a blank line.
+test.each(["***", "****", "*****", "---"])("%s horizontal rule becomes a blank line", (rule) => {
+  expect(convertMarkdownToHtml(`a\n${rule}\nb`)).toBe("a\n\nb");
+});
+
+test("only a whole line of 3+ dashes or asterisks is a rule", () => {
+  expect(convertMarkdownToHtml("***bold italic***")).toContain("<b>bold italic</b>");
+  expect(convertMarkdownToHtml("--- note")).toBe("--- note");
+  expect(convertMarkdownToHtml("wait---")).toBe("wait---");
+  for (const line of ["-", "*", "--", "**"]) {
+    expect(convertMarkdownToHtml(`a\n${line}\nb`)).toBe(`a\n${line}\nb`);
+  }
+  expect(convertMarkdownToHtml("a\n-*-\nb")).toBe("a\n\nb");
+  expect(convertMarkdownToHtml("a\n*--\nb")).toBe("a\n\nb");
+});
+
+test("a rule at the start or end of a message adds no extra blank line", () => {
+  expect(convertMarkdownToHtml("***\nb")).toBe("\nb");
+  expect(convertMarkdownToHtml("a\n***")).toBe("a\n");
+});
+
+// The fence's language tag was matched with `\w+`, which stops at the first non-word
+// character, so the rest of the tag (`++` of c++, `#` of c#) leaked into the code.
+test.each(["c++", "c#", "f#", "objective-c", "shell-session", "python3", "x86-64"])(
+  "a ```%s fence drops the whole language tag",
+  (lang) => {
+    expect(convertMarkdownToHtml("```" + lang + "\nint x;\n```")).toBe("<pre>int x;\n</pre>");
+  },
+);
+
+test("a code block without a language tag keeps its first line", () => {
+  expect(convertMarkdownToHtml("```\n++i;\n```")).toBe("<pre>++i;\n</pre>");
+});
+
+test.each(["\r\n", "\n"])("a ```c++ fence with %j line endings drops the tag", (eol) => {
+  expect(convertMarkdownToHtml("```c++" + eol + "int x;" + eol + "```")).toBe(
+    "<pre>int x;" + eol + "</pre>",
+  );
+});
+
+test("a fence tag followed by trailing spaces is still dropped", () => {
+  expect(convertMarkdownToHtml("```c++  \nint x;\n```")).toBe("<pre>int x;\n</pre>");
+});
+
+test.each(["```c++\n\n\nint x;\n```", "```\n\n\nint x;\n```"])(
+  "blank lines at the top of the code survive: %j",
+  (md) => {
+    expect(convertMarkdownToHtml(md)).toBe("<pre>\n\nint x;\n</pre>");
+  },
+);
+
+// Only a tag line changed: every other fence renders exactly as before the fix.
+test.each([
+  ["```./run.sh --fast```", "<pre>./run.sh --fast</pre>"],
+  ["```js x```", "<pre> x</pre>"],
+  ["```python\n\nx\n```", "<pre>\nx\n</pre>"],
+  ["```\r\nx\r\n```", "<pre>\r\nx\r\n</pre>"],
+  ["Run ```ls```\nthen ```pwd```", "Run <pre></pre>\nthen <pre></pre>"],
+  ["```python main.py\nx\n```", "<pre> main.py\nx\n</pre>"],
+  ["```npm install\nnpm start\n```", "<pre> install\nnpm start\n</pre>"],
+])("a fence that is not a tag line renders as before: %j", (md, html) => {
+  expect(convertMarkdownToHtml(md)).toBe(html);
+});
