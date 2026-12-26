@@ -191,13 +191,27 @@ test.each([
 });
 
 // The other side of the race: a script that exits 0 without reading its input is gone
-// before the write, the write fails, and that must deny, not allow.
+// before the write, the write fails, and that must deny, not allow. The fake spawn waits
+// until `ps` shows the child as exited (a zombie, or reaped already), not a fixed time, so
+// a slow bash start cannot turn this into a pass for the wrong reason.
 test("a script that exits 0 before its input is written still denies", async () => {
   const path = join(scratch, "no-read.sh");
   writeFileSync(path, "#!/bin/bash\nexit 0\n");
   chmodSync(path, 0o755);
   process.env.SAFETY_HOOK = path;
-  spawnThenPause();
+  runner.spawn = (cmd: string[], timeoutMs: number) => {
+    const proc = realSpawn(cmd, timeoutMs);
+    const giveUp = Date.now() + 5000;
+    for (;;) {
+      const stat = Bun.spawnSync(["ps", "-o", "stat=", "-p", String(proc.pid)])
+        .stdout.toString()
+        .trim();
+      if (stat === "" || stat.startsWith("Z")) break;
+      if (Date.now() > giveUp) throw new Error(`child still running (ps: ${stat})`);
+      Bun.sleepSync(10);
+    }
+    return proc;
+  };
   const verdict = await runSafetyHook(INPUT);
   expect(verdict.allowed).toBe(false);
   expect(verdict.reason).toContain("EPIPE");
