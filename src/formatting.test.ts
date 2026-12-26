@@ -251,3 +251,21 @@ test("a lone half emoji followed by a space at the limit is dropped", () => {
   expect(out).toBe(`▶️ <code>${"a".repeat(49)}...</code>`);
   expect(out).not.toMatch(loneSurrogate);
 });
+
+test.each([
+  ["at the very end", "a".repeat(49) + "😀"],
+  ["at the end before trimmed spaces", "a".repeat(49) + "😀   "],
+  ["at the end before a trimmed newline", "a".repeat(49) + "😀\n"],
+])("an emoji %s that crosses the limit stays whole", (_, command) => {
+  const out = formatToolStatus("Bash", { command });
+  expect(out).toBe(`▶️ <code>${"a".repeat(49)}...</code>`);
+  expect(out).not.toMatch(loneSurrogate);
+});
+
+// Only the broken half is dropped: a cut that ends in a space keeps it, as before the fix.
+test.each([
+  ["git commit -m " + "a".repeat(35) + " tail", "git commit -m " + "a".repeat(35) + " "],
+  ["a".repeat(47) + "😀 tail", "a".repeat(47) + "😀 "],
+])("a cut that ends in a space keeps it: %s", (command, shown) => {
+  expect(formatToolStatus("Bash", { command })).toBe(`▶️ <code>${shown}...</code>`);
+});
