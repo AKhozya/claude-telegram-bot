@@ -18,9 +18,13 @@ afterEach(() => {
   else process.env.SAFETY_HOOK = savedEnv;
 });
 
+// Every script reads all of its input first, as the real hook does. A script that exits
+// without reading can be gone before runSafetyHook writes, and that write then fails with
+// EPIPE and denies — a race the test would lose now and then on a loaded CI runner.
+// `$input` holds what was read.
 function script(name: string, body: string, mode = 0o755): string {
   const path = join(scratch, name);
-  writeFileSync(path, `#!/bin/bash\n${body}\n`);
+  writeFileSync(path, `#!/bin/bash\ninput=$(cat)\n${body}\n`);
   chmodSync(path, mode);
   process.env.SAFETY_HOOK = path;
   return path;
@@ -157,7 +161,44 @@ test("a throw after spawn still denies rather than rejecting", async () => {
 // Closing stdin is what lets a script that reads to EOF finish at all; without it this
 // test would hit the timeout instead of returning the command it read.
 test("the hook input reaches the script on stdin, and stdin is closed", async () => {
-  script("echo-stdin.sh", 'cmd=$(jq -r ".tool_input.command")\necho "saw:$cmd" >&2\nexit 2');
+  script(
+    "echo-stdin.sh",
+    'cmd=$(jq -r ".tool_input.command" <<<"$input")\necho "saw:$cmd" >&2\nexit 2',
+  );
   const verdict = await runSafetyHook(INPUT);
   expect(verdict.reason).toBe("saw:ls");
+});
+
+// Holds the child back past its own exit before runSafetyHook writes, which is the race
+// a loaded runner produces now and then. Scripts from script() wait for their input, so
+// the verdict is still the script's own.
+function spawnThenPause() {
+  runner.spawn = (cmd: string[], timeoutMs: number) => {
+    const proc = realSpawn(cmd, timeoutMs);
+    Bun.sleepSync(200);
+    return proc;
+  };
+}
+
+test.each([
+  ["ok.sh", "exit 0", { allowed: true }],
+  ["block.sh", 'echo "BLOCKED: no" >&2\nexit 2', { allowed: false, reason: "BLOCKED: no" }],
+  ["silent-block.sh", "exit 2", { allowed: false, reason: "blocked by the safety hook" }],
+])("%s keeps its verdict when the write comes late", async (name, body, expected) => {
+  script(name, body);
+  spawnThenPause();
+  expect(await runSafetyHook(INPUT)).toEqual(expected);
+});
+
+// The other side of the race: a script that exits 0 without reading its input is gone
+// before the write, the write fails, and that must deny, not allow.
+test("a script that exits 0 before its input is written still denies", async () => {
+  const path = join(scratch, "no-read.sh");
+  writeFileSync(path, "#!/bin/bash\nexit 0\n");
+  chmodSync(path, 0o755);
+  process.env.SAFETY_HOOK = path;
+  spawnThenPause();
+  const verdict = await runSafetyHook(INPUT);
+  expect(verdict.allowed).toBe(false);
+  expect(verdict.reason).toContain("EPIPE");
 });
