@@ -620,6 +620,27 @@ describe("convertMarkdownToHtml link without brackets and with a title", () => {
       '[a](https://x.test "t") (x',
       '<a href="https://x.test">a</a> (x',
     ],
+    [
+      "a query string with & in the URL",
+      '[a](https://x.test/?a=1&b=2 "t")',
+      '<a href="https://x.test/?a=1&amp;b=2">a</a>',
+    ],
+    [
+      "an apostrophe in the URL",
+      '[a](https://x.test/it\'s "t")',
+      '<a href="https://x.test/it\'s">a</a>',
+    ],
+    [
+      "an apostrophe in the URL and a single-quoted title",
+      "[a](https://x.test/it's 't')",
+      '<a href="https://x.test/it\'s">a</a>',
+    ],
+    [
+      "a double quote in the URL",
+      '[a](https://x.test/a"b "t")',
+      '<a href="https://x.test/a&quot;b">a</a>',
+    ],
+    ["a '>' in the URL", '[a](https://x.test/a>b "t")', '<a href="https://x.test/a&gt;b">a</a>'],
   ])("%s", (_name, input, expected) => {
     expect(convertMarkdownToHtml(input)).toBe(expected);
   });
