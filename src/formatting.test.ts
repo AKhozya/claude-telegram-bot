@@ -417,3 +417,163 @@ describe("convertMarkdownToHtml link edge cases from review", () => {
     expect(convertMarkdownToHtml(input)).toBe(expected);
   });
 });
+
+// A URL with a bracket group plus a quoted title was cut at the group's `)`, which left
+// `"Rust")` after the link. Every link without that shape keeps its old output.
+describe("convertMarkdownToHtml link with brackets and a title", () => {
+  test.each([
+    [
+      "a double-quoted title",
+      '[Rust](https://en.wikipedia.org/wiki/Rust_(lang) "Rust") now',
+      '<a href="https://en.wikipedia.org/wiki/Rust_(lang)">Rust</a> now',
+    ],
+    [
+      "a single-quoted title",
+      "[Rust](https://en.wikipedia.org/wiki/Rust_(lang) 'Rust') now",
+      '<a href="https://en.wikipedia.org/wiki/Rust_(lang)">Rust</a> now',
+    ],
+    [
+      "two groups and spaces around the title",
+      '[a](https://x.test/(1)_(2)  "t" )',
+      '<a href="https://x.test/(1)_(2)">a</a>',
+    ],
+    [
+      "a title with a bracket in it",
+      '[a](https://x.test/(1) "t (x)") end',
+      '<a href="https://x.test/(1)">a</a> end',
+    ],
+    [
+      "an empty bracket group",
+      '[a](https://x.test/f() "t") end',
+      '<a href="https://x.test/f()">a</a> end',
+    ],
+    [
+      "a tab after the title",
+      '[a](https://x.test/(1) "t"\t)',
+      '<a href="https://x.test/(1)">a</a>',
+    ],
+    [
+      "a title with &, < and >",
+      '[a](https://x.test/(1) "Rust & Go <3>") end',
+      '<a href="https://x.test/(1)">a</a> end',
+    ],
+    [
+      "a tab between the URL and the title",
+      '[a](https://x.test/(1)\t"t") end',
+      '<a href="https://x.test/(1)">a</a> end',
+    ],
+    [
+      "an empty single-quoted title",
+      "[a](https://x.test/(1) '') end",
+      '<a href="https://x.test/(1)">a</a> end',
+    ],
+    [
+      "a tab after a single-quoted title",
+      "[a](https://x.test/(1) 't'\t) end",
+      '<a href="https://x.test/(1)">a</a> end',
+    ],
+    ["an empty title", '[a](https://x.test/(1) "")', '<a href="https://x.test/(1)">a</a>'],
+    [
+      "a later quoted aside is not taken as the title",
+      '[a](https://x.test/(1) "t") and "y")',
+      '<a href="https://x.test/(1)">a</a> and &quot;y&quot;)',
+    ],
+  ])("%s", (_name, input, expected) => {
+    expect(convertMarkdownToHtml(input)).toBe(expected);
+  });
+
+  test.each([
+    [
+      "a title without brackets in the URL",
+      '[a](https://x.test "t")',
+      '<a href="https://x.test &quot;t&quot;">a</a>',
+    ],
+    [
+      "an unclosed '(' with a title",
+      '[x](https://a.test/f(x "t")',
+      '<a href="https://a.test/f(x &quot;t&quot;">x</a>',
+    ],
+    [
+      "brackets and a word that is not a quoted title",
+      "[a](https://x.test/(1) t)",
+      '<a href="https://x.test/(1">a</a> t)',
+    ],
+    [
+      "brackets and an unclosed title",
+      '[a](https://x.test/(1) "t)',
+      '<a href="https://x.test/(1">a</a> &quot;t)',
+    ],
+    [
+      "brackets and a title over a line break",
+      '[a](https://x.test/(1) "t\nu")',
+      '<a href="https://x.test/(1">a</a> &quot;t\nu&quot;)',
+    ],
+    [
+      "a title with no space before it",
+      '[a](https://x.test/(1)"t u")',
+      '<a href="https://x.test/(1">a</a>&quot;t u&quot;)',
+    ],
+    [
+      "a line break before the title",
+      '[a](https://x.test/(1)\n"t")',
+      '<a href="https://x.test/(1">a</a>\n&quot;t&quot;)',
+    ],
+    [
+      "a single-quoted title over a line break",
+      "[a](https://x.test/(1) 't\nu')",
+      "<a href=\"https://x.test/(1\">a</a> 't\nu')",
+    ],
+    [
+      "a line break after the title",
+      '[a](https://x.test/(1) "t"\n)',
+      '<a href="https://x.test/(1">a</a> &quot;t&quot;\n)',
+    ],
+    [
+      "a '*' in the title that pairs with a later one",
+      '[a](https://x.test/(1) "t*x") and y* end',
+      '<a href="https://x.test/(1">a</a> &quot;t<b>x&quot;) and y</b> end',
+    ],
+    [
+      "a '_' in a single-quoted title that pairs with a later one",
+      "[a](https://x.test/(1) ' _t') and y_ end",
+      "<a href=\"https://x.test/(1\">a</a> ' <i>t') and y</i> end",
+    ],
+    [
+      "a double-quoted title closing bold opened before the link",
+      '*x [a](https://x.test/(1) "t*")',
+      '<b>x <a href="https://x.test/(1">a</a> &quot;t</b>&quot;)',
+    ],
+    [
+      "a single-quoted title closing italic opened before the link",
+      "x _y [a](https://x.test/(1) 't_') end",
+      "x <i>y <a href=\"https://x.test/(1\">a</a> 't</i>') end",
+    ],
+    [
+      "italic opened in the URL after the bracket group",
+      '[a](https://x.test/_(1)_b "t") and c_ end',
+      '<a href="https://x.test/_(1">a</a><i>b &quot;t&quot;) and c</i> end',
+    ],
+    [
+      "bold opened in the URL after the bracket group",
+      '[a](https://x.test/(1)*b "t") and c* end',
+      '<a href="https://x.test/(1">a</a><b>b &quot;t&quot;) and c</b> end',
+    ],
+    [
+      "italic opened in the URL before the bracket group",
+      '[a](https://x.test/_b(1) "t") and c_ end',
+      '<a href="https://x.test/<i>b(1">a</a> &quot;t&quot;) and c</i> end',
+    ],
+    [
+      "bold opened inside the first bracket group",
+      '[a](https://x.test/(*b) "t") and c* end',
+      '<a href="https://x.test/(<b>b">a</a> &quot;t&quot;) and c</b> end',
+    ],
+    [
+      "bold opened inside a second bracket group",
+      '[a](https://x.test/(1)(*b) "t") and c* end',
+      '<a href="https://x.test/(1">a</a>(<b>b) &quot;t&quot;) and c</b> end',
+    ],
+  ])("keeps the old output: %s", (_name, input, expected) => {
+    expect(convertMarkdownToHtml(input)).toBe(expected);
+  });
+});
