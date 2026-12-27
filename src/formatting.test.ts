@@ -371,3 +371,34 @@ describe("convertMarkdownToHtml links", () => {
     expect(convertMarkdownToHtml("[](https://x.test/p)")).toBe("[](https://x.test/p)");
   });
 });
+
+// One case per open point of the review: each either renders the parenthesised URL whole or
+// keeps exactly what the old `[^)]+` rule gave.
+describe("convertMarkdownToHtml link edge cases from review", () => {
+  test.each([
+    [
+      "a later stray ')' after a parenthesised URL stays text",
+      "[Rust](https://w.test/Rust_(lang));later) ok",
+      '<a href="https://w.test/Rust_(lang)">Rust</a>;later) ok',
+    ],
+    [
+      "empty brackets in the address still link",
+      "[f](https://x.test/f())",
+      '<a href="https://x.test/f()">f</a>',
+    ],
+    [
+      "a target with a title still links, as before",
+      '[a](https://x.test "t")',
+      '<a href="https://x.test &quot;t&quot;">a</a>',
+    ],
+    ["an empty target stays plain text", "[a]()", "[a]()"],
+    [
+      "an unclosed '(' with a title still links, as before",
+      '[x](https://a.test/f(x "t")',
+      '<a href="https://a.test/f(x &quot;t&quot;">x</a>',
+    ],
+    ["an empty label stays plain text", "[](https://x.test/p)", "[](https://x.test/p)"],
+  ])("%s", (_name, input, expected) => {
+    expect(convertMarkdownToHtml(input)).toBe(expected);
+  });
+});
