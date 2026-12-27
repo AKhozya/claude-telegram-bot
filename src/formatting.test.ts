@@ -518,6 +518,31 @@ describe("convertMarkdownToHtml link with brackets and a title", () => {
       "[a](https://x.test/(1) ' _t') and y_ end",
       "<a href=\"https://x.test/(1\">a</a> ' <i>t') and y</i> end",
     ],
+    [
+      "a double-quoted title closing bold opened before the link",
+      '*x [a](https://x.test/(1) "t*")',
+      '<b>x <a href="https://x.test/(1">a</a> &quot;t</b>&quot;)',
+    ],
+    [
+      "a single-quoted title closing italic opened before the link",
+      "x _y [a](https://x.test/(1) 't_') end",
+      "x <i>y <a href=\"https://x.test/(1\">a</a> 't</i>') end",
+    ],
+    [
+      "italic opened in the URL after the bracket group",
+      '[a](https://x.test/_(1)_b "t") and c_ end',
+      '<a href="https://x.test/_(1">a</a><i>b &quot;t&quot;) and c</i> end',
+    ],
+    [
+      "bold opened in the URL after the bracket group",
+      '[a](https://x.test/(1)*b "t") and c* end',
+      '<a href="https://x.test/(1">a</a><b>b &quot;t&quot;) and c</b> end',
+    ],
+    [
+      "italic opened in the URL before the bracket group",
+      '[a](https://x.test/_b(1) "t") and c_ end',
+      '<a href="https://x.test/<i>b(1">a</a> &quot;t&quot;) and c</i> end',
+    ],
   ])("keeps the old output: %s", (_name, input, expected) => {
     expect(convertMarkdownToHtml(input)).toBe(expected);
   });
