@@ -352,6 +352,15 @@ describe("convertMarkdownToHtml links", () => {
     );
   });
 
+  test("an unclosed '(' before a line break stops at the first ')'", () => {
+    expect(convertMarkdownToHtml("[x](https://a.test/f(x)\nfoo)")).toBe(
+      '<a href="https://a.test/f(x">x</a>\nfoo)',
+    );
+    expect(convertMarkdownToHtml("[x](https://a.test/f(x)\tfoo)")).toBe(
+      '<a href="https://a.test/f(x">x</a>\tfoo)',
+    );
+  });
+
   test("an unclosed '(' with a title still links, as before", () => {
     expect(convertMarkdownToHtml('[x](https://a.test/f(x "t")')).toBe(
       '<a href="https://a.test/f(x &quot;t&quot;">x</a>',
