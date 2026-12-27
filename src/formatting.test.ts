@@ -398,6 +398,21 @@ describe("convertMarkdownToHtml link edge cases from review", () => {
       '<a href="https://a.test/f(x &quot;t&quot;">x</a>',
     ],
     ["an empty label stays plain text", "[](https://x.test/p)", "[](https://x.test/p)"],
+    [
+      "a line break inside the brackets keeps the old rule",
+      "[a](https://x.test/(a\nb)) end",
+      '<a href="https://x.test/(a\nb">a</a>) end',
+    ],
+    [
+      "a tab inside the brackets keeps the old rule",
+      "[a](https://x.test/(a\tb)) end",
+      '<a href="https://x.test/(a\tb">a</a>) end',
+    ],
+    [
+      "a target over a line break still links, as before",
+      "[a](https://x.test/a\nb)",
+      '<a href="https://x.test/a\nb">a</a>',
+    ],
   ])("%s", (_name, input, expected) => {
     expect(convertMarkdownToHtml(input)).toBe(expected);
   });
