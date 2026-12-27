@@ -320,4 +320,14 @@ describe("convertMarkdownToHtml links", () => {
       '<a href="https://x.test/p &quot;t&quot;">a</a>',
     );
   });
+
+  test("an unclosed '(' stops at the first ')', so later text stays visible", () => {
+    expect(convertMarkdownToHtml("[x](https://a.test/f(x) and (note) end")).toBe(
+      '<a href="https://a.test/f(x">x</a> and (note) end',
+    );
+  });
+
+  test("an empty target stays plain text", () => {
+    expect(convertMarkdownToHtml("[a]() and [b](())")).toBe('[a]() and <a href="()">b</a>');
+  });
 });
