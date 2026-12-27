@@ -91,9 +91,10 @@ export function convertMarkdownToHtml(text: string): string {
   // with a space or an unclosed `(` falls back to that old rule, so it links exactly as before.
   // The one exception: a URL with a bracket group and then a quoted title. The old rule cut
   // that at the group's `)`, so it gets the whole URL and the title is dropped (Telegram's
-  // <a> has none). Quotes are already `&quot;` here.
+  // <a> has none). Quotes are already `&quot;` here. A title holding a tag from the bold or
+  // italic passes keeps the old rule, since dropping it would leave the closing tag alone.
   text = text.replace(
-    /\[([^\]]+)\]\((?:((?:\([^()\s]*\)|[^()\s])+)|([^()\s]*\([^()\s]*\)(?:\([^()\s]*\)|[^()\s])*)[ \t]+(?:&quot;(?:(?!&quot;)[^\n])*&quot;|'[^'\n]*')[ \t]*|([^)]+))\)/g,
+    /\[([^\]]+)\]\((?:((?:\([^()\s]*\)|[^()\s])+)|([^()\s]*\([^()\s]*\)(?:\([^()\s]*\)|[^()\s])*)[ \t]+(?:&quot;(?:(?!&quot;)[^\n<])*&quot;|'[^'\n<]*')[ \t]*|([^)]+))\)/g,
     '<a href="$2$3$4">$1</a>',
   );
 

@@ -442,6 +442,16 @@ describe("convertMarkdownToHtml link with brackets and a title", () => {
       '[a](https://x.test/(1) "t (x)") end',
       '<a href="https://x.test/(1)">a</a> end',
     ],
+    [
+      "an empty bracket group",
+      '[a](https://x.test/f() "t") end',
+      '<a href="https://x.test/f()">a</a> end',
+    ],
+    [
+      "a tab after the title",
+      '[a](https://x.test/(1) "t"\t)',
+      '<a href="https://x.test/(1)">a</a>',
+    ],
     ["an empty title", '[a](https://x.test/(1) "")', '<a href="https://x.test/(1)">a</a>'],
     [
       "a later quoted aside is not taken as the title",
@@ -497,6 +507,16 @@ describe("convertMarkdownToHtml link with brackets and a title", () => {
       "a line break after the title",
       '[a](https://x.test/(1) "t"\n)',
       '<a href="https://x.test/(1">a</a> &quot;t&quot;\n)',
+    ],
+    [
+      "a '*' in the title that pairs with a later one",
+      '[a](https://x.test/(1) "t*x") and y* end',
+      '<a href="https://x.test/(1">a</a> &quot;t<b>x&quot;) and y</b> end',
+    ],
+    [
+      "a '_' in a single-quoted title that pairs with a later one",
+      "[a](https://x.test/(1) ' _t') and y_ end",
+      "<a href=\"https://x.test/(1\">a</a> ' <i>t') and y</i> end",
     ],
   ])("keeps the old output: %s", (_name, input, expected) => {
     expect(convertMarkdownToHtml(input)).toBe(expected);
