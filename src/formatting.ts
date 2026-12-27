@@ -87,8 +87,9 @@ export function convertMarkdownToHtml(text: string): string {
   text = convertBlockquotes(text);
   text = text.replace(/^[-*] /gm, "• ");
   // A URL may hold one level of balanced parentheses (Wikipedia's `Rust_(programming_language)`);
-  // `[^)]+` alone cut it at the first `)` and left that `)` dangling after the link.
-  text = text.replace(/\[([^\]]+)\]\(((?:[^()]|\([^()]*\))+)\)/g, '<a href="$2">$1</a>');
+  // `[^)]+` alone cut it at the first `)` and left that `)` dangling after the link. A lone
+  // `(` still counts as a plain character, so an unclosed one links as it did before.
+  text = text.replace(/\[([^\]]+)\]\(((?:\([^()]*\)|[^)])+)\)/g, '<a href="$2">$1</a>');
 
   // Restore code blocks. Use a replacement FUNCTION, not a string — a string
   // replacement interprets `$$`/`$&`/`` $` ``/`$'` in the code as special patterns

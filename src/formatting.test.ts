@@ -296,4 +296,28 @@ describe("convertMarkdownToHtml links", () => {
       '<a href="https://x.test/(1)">a</a> <a href="https://x.test/2">b</a>',
     );
   });
+
+  test("empty parentheses in a URL are kept", () => {
+    expect(convertMarkdownToHtml("[a](https://x.test/f())")).toBe(
+      '<a href="https://x.test/f()">a</a>',
+    );
+  });
+
+  test("a closed group ends at its own ')', not a later one", () => {
+    expect(convertMarkdownToHtml("[a](https://x.test/(1)) and (note)")).toBe(
+      '<a href="https://x.test/(1)">a</a> and (note)',
+    );
+  });
+
+  test("an unclosed '(' in a URL still links, as before", () => {
+    expect(convertMarkdownToHtml("[x](https://a.test/f(x)")).toBe(
+      '<a href="https://a.test/f(x">x</a>',
+    );
+  });
+
+  test("a target with a space still links, as before", () => {
+    expect(convertMarkdownToHtml('[a](https://x.test/p "t")')).toBe(
+      '<a href="https://x.test/p &quot;t&quot;">a</a>',
+    );
+  });
 });
