@@ -452,6 +452,26 @@ describe("convertMarkdownToHtml link with brackets and a title", () => {
       '[a](https://x.test/(1) "t"\t)',
       '<a href="https://x.test/(1)">a</a>',
     ],
+    [
+      "a title with &, < and >",
+      '[a](https://x.test/(1) "Rust & Go <3>") end',
+      '<a href="https://x.test/(1)">a</a> end',
+    ],
+    [
+      "a tab between the URL and the title",
+      '[a](https://x.test/(1)\t"t") end',
+      '<a href="https://x.test/(1)">a</a> end',
+    ],
+    [
+      "an empty single-quoted title",
+      "[a](https://x.test/(1) '') end",
+      '<a href="https://x.test/(1)">a</a> end',
+    ],
+    [
+      "a tab after a single-quoted title",
+      "[a](https://x.test/(1) 't'\t) end",
+      '<a href="https://x.test/(1)">a</a> end',
+    ],
     ["an empty title", '[a](https://x.test/(1) "")', '<a href="https://x.test/(1)">a</a>'],
     [
       "a later quoted aside is not taken as the title",
