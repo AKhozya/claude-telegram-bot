@@ -269,3 +269,31 @@ test.each([
 ])("a cut that ends in a space keeps it: %s", (command, shown) => {
   expect(formatToolStatus("Bash", { command })).toBe(`▶️ <code>${shown}...</code>`);
 });
+
+describe("convertMarkdownToHtml links", () => {
+  test("a plain link becomes an anchor", () => {
+    expect(convertMarkdownToHtml("see [docs](https://example.com/a) now")).toBe(
+      'see <a href="https://example.com/a">docs</a> now',
+    );
+  });
+
+  test("a URL with parentheses keeps them, with nothing left over", () => {
+    expect(
+      convertMarkdownToHtml(
+        "See [Rust](https://en.wikipedia.org/wiki/Rust_(programming_language)) now",
+      ),
+    ).toBe('See <a href="https://en.wikipedia.org/wiki/Rust_(programming_language)">Rust</a> now');
+  });
+
+  test("parentheses after the link stay plain text", () => {
+    expect(convertMarkdownToHtml("([a](https://x.test/p)) and [b](https://x.test/q_(r)_s)")).toBe(
+      '(<a href="https://x.test/p">a</a>) and <a href="https://x.test/q_(r)_s">b</a>',
+    );
+  });
+
+  test("two links on one line stay separate", () => {
+    expect(convertMarkdownToHtml("[a](https://x.test/(1)) [b](https://x.test/2)")).toBe(
+      '<a href="https://x.test/(1)">a</a> <a href="https://x.test/2">b</a>',
+    );
+  });
+});
