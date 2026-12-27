@@ -89,13 +89,13 @@ export function convertMarkdownToHtml(text: string): string {
   // A URL may hold one level of balanced parentheses (Wikipedia's `Rust_(programming_language)`);
   // `[^)]+` alone cut it at the first `)` and left that `)` dangling after the link. A URL
   // with a space or an unclosed `(` falls back to that old rule, so it links exactly as before.
-  // The one exception: a URL with a bracket group and then a quoted title. The old rule cut
-  // that at the group's `)`, so it gets the whole URL and the title is dropped (Telegram's
-  // <a> has none). Quotes are already `&quot;` here. A URL or title holding a tag from the
+  // The one exception: a URL, with or without bracket groups, and then a quoted title. The old
+  // rule cut that at a group's `)` or kept the title in the href, so it gets the whole URL and
+  // the title is dropped (Telegram's <a> has none). Quotes are already `&quot;` here. A URL or title holding a tag from the
   // bold or italic passes keeps the old rule: dropping the title, or moving a tag into the
   // href, would leave its partner tag alone.
   text = text.replace(
-    /\[([^\]]+)\]\((?:((?:\([^()\s]*\)|[^()\s])+)|([^()\s<]*\([^()\s<]*\)(?:\([^()\s<]*\)|[^()\s<])*)[ \t]+(?:&quot;(?:(?!&quot;)[^\n<])*&quot;|'[^'\n<]*')[ \t]*|([^)]+))\)/g,
+    /\[([^\]]+)\]\((?:((?:\([^()\s]*\)|[^()\s])+)|((?:\([^()\s<]*\)|[^()\s<])+)[ \t]+(?:&quot;(?:(?!&quot;)[^\n<])*&quot;|'[^'\n<]*')[ \t]*|([^)]+))\)/g,
     '<a href="$2$3$4">$1</a>',
   );
 
