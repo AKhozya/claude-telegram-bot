@@ -330,4 +330,16 @@ describe("convertMarkdownToHtml links", () => {
   test("an empty target stays plain text", () => {
     expect(convertMarkdownToHtml("[a]() and [b](())")).toBe('[a]() and <a href="()">b</a>');
   });
+
+  test("a closed group cannot run past its own ')'", () => {
+    expect(convertMarkdownToHtml("[a](https://x.test/(1)2) more)")).toBe(
+      '<a href="https://x.test/(1)2">a</a> more)',
+    );
+  });
+
+  test("a target with both a space and parentheses keeps them all, like a space alone", () => {
+    expect(convertMarkdownToHtml("[a](https://x.test/a b_(c)) end")).toBe(
+      '<a href="https://x.test/a b_(c)">a</a> end',
+    );
+  });
 });
