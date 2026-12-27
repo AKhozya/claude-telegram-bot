@@ -269,3 +269,151 @@ test.each([
 ])("a cut that ends in a space keeps it: %s", (command, shown) => {
   expect(formatToolStatus("Bash", { command })).toBe(`▶️ <code>${shown}...</code>`);
 });
+
+describe("convertMarkdownToHtml links", () => {
+  test("a plain link becomes an anchor", () => {
+    expect(convertMarkdownToHtml("see [docs](https://example.com/a) now")).toBe(
+      'see <a href="https://example.com/a">docs</a> now',
+    );
+  });
+
+  test("a URL with parentheses keeps them, with nothing left over", () => {
+    expect(
+      convertMarkdownToHtml(
+        "See [Rust](https://en.wikipedia.org/wiki/Rust_(programming_language)) now",
+      ),
+    ).toBe('See <a href="https://en.wikipedia.org/wiki/Rust_(programming_language)">Rust</a> now');
+  });
+
+  test("parentheses after the link stay plain text", () => {
+    expect(convertMarkdownToHtml("([a](https://x.test/p)) and [b](https://x.test/q_(r)_s)")).toBe(
+      '(<a href="https://x.test/p">a</a>) and <a href="https://x.test/q_(r)_s">b</a>',
+    );
+  });
+
+  test("two links on one line stay separate", () => {
+    expect(convertMarkdownToHtml("[a](https://x.test/(1)) [b](https://x.test/2)")).toBe(
+      '<a href="https://x.test/(1)">a</a> <a href="https://x.test/2">b</a>',
+    );
+  });
+
+  test("empty parentheses in a URL are kept", () => {
+    expect(convertMarkdownToHtml("[a](https://x.test/f())")).toBe(
+      '<a href="https://x.test/f()">a</a>',
+    );
+  });
+
+  test("a closed group ends at its own ')', not a later one", () => {
+    expect(convertMarkdownToHtml("[a](https://x.test/(1)) and (note)")).toBe(
+      '<a href="https://x.test/(1)">a</a> and (note)',
+    );
+  });
+
+  test("an unclosed '(' in a URL still links, as before", () => {
+    expect(convertMarkdownToHtml("[x](https://a.test/f(x)")).toBe(
+      '<a href="https://a.test/f(x">x</a>',
+    );
+  });
+
+  test("a target with a space still links, as before", () => {
+    expect(convertMarkdownToHtml('[a](https://x.test/p "t")')).toBe(
+      '<a href="https://x.test/p &quot;t&quot;">a</a>',
+    );
+  });
+
+  test("an unclosed '(' stops at the first ')', so later text stays visible", () => {
+    expect(convertMarkdownToHtml("[x](https://a.test/f(x) and (note) end")).toBe(
+      '<a href="https://a.test/f(x">x</a> and (note) end',
+    );
+  });
+
+  test("an empty target stays plain text", () => {
+    expect(convertMarkdownToHtml("[a]() and [b](())")).toBe('[a]() and <a href="()">b</a>');
+  });
+
+  test("a closed group cannot run past its own ')'", () => {
+    expect(convertMarkdownToHtml("[a](https://x.test/(1)2)more)")).toBe(
+      '<a href="https://x.test/(1)2">a</a>more)',
+    );
+  });
+
+  test("a target with a space keeps the old rule, even with parentheses", () => {
+    expect(convertMarkdownToHtml("[a](https://x.test/a b_(c)) end")).toBe(
+      '<a href="https://x.test/a b_(c">a</a>) end',
+    );
+    expect(convertMarkdownToHtml("[a](https://x.test/(a b))")).toBe(
+      '<a href="https://x.test/(a b">a</a>)',
+    );
+  });
+
+  test("an unclosed '(' inside a parenthetical stops at the first ')'", () => {
+    expect(convertMarkdownToHtml("(see [x](https://a.test/f(x) for more)")).toBe(
+      '(see <a href="https://a.test/f(x">x</a> for more)',
+    );
+  });
+
+  test("an unclosed '(' before a line break stops at the first ')'", () => {
+    expect(convertMarkdownToHtml("[x](https://a.test/f(x)\nfoo)")).toBe(
+      '<a href="https://a.test/f(x">x</a>\nfoo)',
+    );
+    expect(convertMarkdownToHtml("[x](https://a.test/f(x)\tfoo)")).toBe(
+      '<a href="https://a.test/f(x">x</a>\tfoo)',
+    );
+  });
+
+  test("an unclosed '(' with a title still links, as before", () => {
+    expect(convertMarkdownToHtml('[x](https://a.test/f(x "t")')).toBe(
+      '<a href="https://a.test/f(x &quot;t&quot;">x</a>',
+    );
+  });
+
+  test("an empty label stays plain text", () => {
+    expect(convertMarkdownToHtml("[](https://x.test/p)")).toBe("[](https://x.test/p)");
+  });
+});
+
+// One case per open point of the review: each either renders the parenthesised URL whole or
+// keeps exactly what the old `[^)]+` rule gave.
+describe("convertMarkdownToHtml link edge cases from review", () => {
+  test.each([
+    [
+      "a later stray ')' after a parenthesised URL stays text",
+      "[Rust](https://w.test/Rust_(lang));later) ok",
+      '<a href="https://w.test/Rust_(lang)">Rust</a>;later) ok',
+    ],
+    [
+      "empty brackets in the address still link",
+      "[f](https://x.test/f())",
+      '<a href="https://x.test/f()">f</a>',
+    ],
+    [
+      "a target with a title still links, as before",
+      '[a](https://x.test "t")',
+      '<a href="https://x.test &quot;t&quot;">a</a>',
+    ],
+    ["an empty target stays plain text", "[a]()", "[a]()"],
+    [
+      "an unclosed '(' with a title still links, as before",
+      '[x](https://a.test/f(x "t")',
+      '<a href="https://a.test/f(x &quot;t&quot;">x</a>',
+    ],
+    ["an empty label stays plain text", "[](https://x.test/p)", "[](https://x.test/p)"],
+    [
+      "a line break inside the brackets keeps the old rule",
+      "[a](https://x.test/(a\nb)) end",
+      '<a href="https://x.test/(a\nb">a</a>) end',
+    ],
+    [
+      "a tab inside the brackets keeps the old rule",
+      "[a](https://x.test/(a\tb)) end",
+      '<a href="https://x.test/(a\tb">a</a>) end',
+    ],
+    [
+      "a target over a line break still links, as before",
+      "[a](https://x.test/a\nb)",
+      '<a href="https://x.test/a\nb">a</a>',
+    ],
+  ])("%s", (_name, input, expected) => {
+    expect(convertMarkdownToHtml(input)).toBe(expected);
+  });
+});
