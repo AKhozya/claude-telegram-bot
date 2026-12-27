@@ -543,6 +543,16 @@ describe("convertMarkdownToHtml link with brackets and a title", () => {
       '[a](https://x.test/_b(1) "t") and c_ end',
       '<a href="https://x.test/<i>b(1">a</a> &quot;t&quot;) and c</i> end',
     ],
+    [
+      "bold opened inside the first bracket group",
+      '[a](https://x.test/(*b) "t") and c* end',
+      '<a href="https://x.test/(<b>b">a</a> &quot;t&quot;) and c</b> end',
+    ],
+    [
+      "bold opened inside a second bracket group",
+      '[a](https://x.test/(1)(*b) "t") and c* end',
+      '<a href="https://x.test/(1">a</a>(<b>b) &quot;t&quot;) and c</b> end',
+    ],
   ])("keeps the old output: %s", (_name, input, expected) => {
     expect(convertMarkdownToHtml(input)).toBe(expected);
   });
