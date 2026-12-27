@@ -332,14 +332,33 @@ describe("convertMarkdownToHtml links", () => {
   });
 
   test("a closed group cannot run past its own ')'", () => {
-    expect(convertMarkdownToHtml("[a](https://x.test/(1)2) more)")).toBe(
-      '<a href="https://x.test/(1)2">a</a> more)',
+    expect(convertMarkdownToHtml("[a](https://x.test/(1)2)more)")).toBe(
+      '<a href="https://x.test/(1)2">a</a>more)',
     );
   });
 
-  test("a target with both a space and parentheses keeps them all, like a space alone", () => {
+  test("a target with a space keeps the old rule, even with parentheses", () => {
     expect(convertMarkdownToHtml("[a](https://x.test/a b_(c)) end")).toBe(
-      '<a href="https://x.test/a b_(c)">a</a> end',
+      '<a href="https://x.test/a b_(c">a</a>) end',
     );
+    expect(convertMarkdownToHtml("[a](https://x.test/(a b))")).toBe(
+      '<a href="https://x.test/(a b">a</a>)',
+    );
+  });
+
+  test("an unclosed '(' inside a parenthetical stops at the first ')'", () => {
+    expect(convertMarkdownToHtml("(see [x](https://a.test/f(x) for more)")).toBe(
+      '(see <a href="https://a.test/f(x">x</a> for more)',
+    );
+  });
+
+  test("an unclosed '(' with a title still links, as before", () => {
+    expect(convertMarkdownToHtml('[x](https://a.test/f(x "t")')).toBe(
+      '<a href="https://a.test/f(x &quot;t&quot;">x</a>',
+    );
+  });
+
+  test("an empty label stays plain text", () => {
+    expect(convertMarkdownToHtml("[](https://x.test/p)")).toBe("[](https://x.test/p)");
   });
 });

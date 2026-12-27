@@ -88,9 +88,9 @@ export function convertMarkdownToHtml(text: string): string {
   text = text.replace(/^[-*] /gm, "• ");
   // A URL may hold one level of balanced parentheses (Wikipedia's `Rust_(programming_language)`);
   // `[^)]+` alone cut it at the first `)` and left that `)` dangling after the link. A URL
-  // with an unclosed `(` falls back to that old rule, so it links exactly as before.
+  // with a space or an unclosed `(` falls back to that old rule, so it links exactly as before.
   text = text.replace(
-    /\[([^\]]+)\]\((?:((?:\([^()]*\)|[^()])+)|([^)]+))\)/g,
+    /\[([^\]]+)\]\((?:((?:\([^()\s]*\)|[^()\s])+)|([^)]+))\)/g,
     '<a href="$2$3">$1</a>',
   );
 
